@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClinIQ — SNF Nurse Consultant Platform</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f1f5f9; --surface: #ffffff; --border: #e2e8f0;
+      --accent: #0ea5e9; --accent-dark: #0284c7; --accent-soft: #e0f2fe;
+      --green: #10b981; --green-soft: #d1fae5;
+      --orange: #f59e0b; --orange-soft: #fef3c7;
+      --purple: #8b5cf6; --purple-soft: #ede9fe;
+      --text: #1e293b; --muted: #64748b; --light: #94a3b8;
+    }
+    body { font-family: system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* HEADER */
+    header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; height: 58px; display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 700; color: var(--accent); }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .live-badge { display: flex; align-items: center; gap: 6px; background: var(--green-soft); color: #065f46; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+    .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+    .user-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+    /* TABS */
+    .tab-nav { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .tab-nav-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; gap: 2px; overflow-x: auto; }
+    .tab-btn { padding: 14px 18px; font-size: 14px; font-weight: 500; color: var(--muted); background: none; border: none; cursor: pointer; border-bottom: 2px solid transparent; transition: color .2s, border-color .2s; white-space: nowrap; }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeUp .25s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:translateY(0);} }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .stat-card.accent { border-color: var(--accent); background: var(--accent-soft); }
+    .stat-icon { font-size: 22px; margin-bottom: 8px; }
+    .stat-value { font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+    .stat-card.accent .stat-value { color: var(--accent-dark); }
+    .stat-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+
+    /* CARDS */
+    .dashboard-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .card-header h3 { font-size: 15px; font-weight: 600; }
+    .see-all { font-size: 12px; color: var(--accent); text-decoration: none; font-weight: 500; }
+
+    /* BADGES */
+    .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+    .badge-green { background: var(--green-soft); color: #065f46; }
+    .badge-blue { background: var(--accent-soft); color: var(--accent-dark); }
+    .badge-orange { background: var(--orange-soft); color: #92400e; }
+    .badge-purple { background: var(--purple-soft); color: #5b21b6; }
+    .badge-gray { background: #f1f5f9; color: var(--muted); }
+
+    /* DASHBOARD LIST ITEMS */
+    .qa-item { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+    .qa-item:last-child { border-bottom: none; }
+    .qa-item-q { font-size: 13px; font-weight: 500; margin-bottom: 6px; line-height: 1.4; }
+    .qa-item-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .qa-time { font-size: 11px; color: var(--light); }
+    .project-item { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+    .project-item:last-child { border-bottom: none; }
+    .project-item-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+    .project-name { font-size: 13px; font-weight: 600; }
+    .project-value { font-size: 13px; font-weight: 600; color: var(--green); }
+    .project-client { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+    .fill-green { background: var(--green); }
+    .fill-blue { background: var(--accent); }
+    .fill-orange { background: var(--orange); }
+    .progress-label { display: flex; justify-content: space-between; margin-top: 4px; }
+    .progress-label span { font-size: 11px; color: var(--muted); }
+
+    /* Q&A TAB */
+    .qa-layout { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+    .qa-main { display: flex; flex-direction: column; gap: 16px; }
+    .qa-compose-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    .qa-compose-label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+    .qa-compose-box { border: 1.5px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 14px; color: var(--text); min-height: 52px; line-height: 1.5; background: var(--bg); }
+    .qa-compose-box.typing::after { content: '|'; animation: blink .7s infinite; color: var(--accent); }
+    @keyframes blink { 0%,50%{opacity:1;} 51%,100%{opacity:0;} }
+    .qa-compose-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; flex-wrap: wrap; gap: 8px; }
+    .qa-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+    .cat-pill { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 1.5px solid var(--border); background: none; cursor: pointer; color: var(--muted); font-weight: 500; }
+    .cat-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ask-btn { background: var(--accent); color: #fff; border: none; padding: 8px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .qa-thinking { display: none; align-items: center; gap: 10px; padding: 14px 20px; background: var(--accent-soft); border-radius: 10px; font-size: 13px; color: var(--accent-dark); font-weight: 500; }
+    .spinner { width: 18px; height: 18px; border: 2.5px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to{transform:rotate(360deg);} }
+    .qa-response-card { display: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .qa-response-header { padding: 14px 20px; background: var(--accent-soft); border-bottom: 1px solid #bae6fd; display: flex; align-items: center; gap: 10px; }
+    .ai-label { font-size: 12px; font-weight: 700; color: var(--accent-dark); text-transform: uppercase; letter-spacing: .5px; }
+    .ai-sub { font-size: 12px; color: var(--muted); }
+    .qa-response-body { padding: 18px 20px; }
+    .r-section { font-size: 13px; color: var(--text); margin-bottom: 12px; line-height: 1.6; }
+    .r-heading { font-size: 13px; font-weight: 700; color: var(--text); margin: 14px 0 6px; }
+    .r-bullet { font-size: 13px; color: var(--text); padding-left: 16px; margin-bottom: 5px; line-height: 1.5; position: relative; }
+    .r-bullet::before { content: '•'; color: var(--accent); position: absolute; left: 0; font-weight: 700; }
+    .r-warning { font-size: 12px; background: var(--orange-soft); border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; color: #92400e; margin-top: 14px; line-height: 1.5; }
+    .r-source { font-size: 11px; color: var(--light); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .qa-sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .qa-count-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .qa-count-item { text-align: center; padding: 10px; background: var(--bg); border-radius: 8px; }
+    .qa-count-num { font-size: 20px; font-weight: 700; }
+    .qa-count-lbl { font-size: 11px; color: var(--muted); }
+    .qa-history-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; }
+    .qa-history-item:last-child { border-bottom: none; }
+    .qa-history-item:hover { background: var(--bg); }
+    .qa-history-q { font-size: 12px; font-weight: 500; line-height: 1.4; margin-bottom: 5px; }
+
+    /* PROJECTS */
+    .projects-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(340px,1fr)); gap: 20px; }
+    .project-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .project-card-header { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .project-card-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+    .project-card-sub { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+    .project-card-body { padding: 16px 20px; }
+    .milestone { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+    .milestone:last-child { border-bottom: none; }
+    .m-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; font-weight: 700; }
+    .m-complete { background: var(--green-soft); color: var(--green); }
+    .m-active { background: var(--accent-soft); color: var(--accent); }
+    .m-pending { background: #f1f5f9; color: var(--light); }
+    .m-info { flex: 1; }
+    .m-name { font-size: 13px; font-weight: 500; }
+    .m-status { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .m-amount { font-size: 13px; font-weight: 600; }
+    .project-card-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; background: #fafbfd; }
+    .btn-outline { padding: 7px 14px; border: 1.5px solid var(--border); border-radius: 7px; font-size: 12px; font-weight: 600; color: var(--text); background: #fff; cursor: pointer; transition: all .15s; }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { padding: 7px 14px; border: none; border-radius: 7px; font-size: 12px; font-weight: 600; color: #fff; background: var(--accent); cursor: pointer; }
+
+    /* STAFFING */
+    .staffing-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .filter-pill { padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; transition: all .15s; }
+    .filter-pill:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .consultants-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr)); gap: 20px; }
+    .consultant-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: box-shadow .2s; }
+    .consultant-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+    .consultant-top { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 14px; }
+    .avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: #fff; flex-shrink: 0; }
+    .av-blue { background: linear-gradient(135deg,#0ea5e9,#6366f1); }
+    .av-teal { background: linear-gradient(135deg,#14b8a6,#0ea5e9); }
+    .av-green { background: linear-gradient(135deg,#10b981,#0ea5e9); }
+    .av-orange { background: linear-gradient(135deg,#f59e0b,#ef4444); }
+    .av-purple { background: linear-gradient(135deg,#8b5cf6,#ec4899); }
+    .av-red { background: linear-gradient(135deg,#ef4444,#8b5cf6); }
+    .c-info { flex: 1; }
+    .c-name { font-size: 15px; font-weight: 700; }
+    .c-creds { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .c-rating { display: flex; align-items: center; gap: 4px; font-size: 12px; margin-top: 4px; }
+    .stars { color: #f59e0b; letter-spacing: -1px; }
+    .avail { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .avail-now { background: var(--green-soft); color: #065f46; }
+    .avail-soon { background: var(--orange-soft); color: #92400e; }
+    .avail-no { background: #f1f5f9; color: var(--muted); }
+    .spec-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+    .spec-tag { font-size: 11px; padding: 3px 8px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-dark); font-weight: 500; }
+    .c-rate { font-size: 14px; font-weight: 700; margin-bottom: 14px; }
+    .c-rate span { font-size: 12px; font-weight: 400; color: var(--muted); }
+    .c-actions { display: flex; gap: 8px; }
+    .c-actions button { flex: 1; }
+
+    .section-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+    .section-title-sub { font-size: 13px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+    footer { text-align: center; padding: 28px 20px; font-size: 12px; color: var(--light); border-top: 1px solid var(--border); margin-top: 40px; background: var(--surface); }
+
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+      .dashboard-cols { grid-template-columns: 1fr; }
+      .qa-layout { grid-template-columns: 1fr; }
+      .qa-sidebar { display: none; }
+    }
+    @media (max-width: 600px) {
+      .header-inner { padding: 0 14px; }
+      .user-label { display: none; }
+      .tab-btn { padding: 12px 12px; font-size: 13px; }
+      .container { padding: 16px 14px; }
+      .projects-grid, .consultants-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2,1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">🏥 ClinIQ</div>
+    <div class="header-right">
+      <div class="live-badge"><div class="live-dot"></div> All Systems Active</div>
+      <div class="user-label">Sunrise Senior Living &nbsp;•&nbsp; Admin</div>
+    </div>
+  </div>
+</header>
+
+<nav class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn" data-tab="qa" onclick="switchTab('qa')">💬 Q&amp;A</button>
+    <button class="tab-btn" data-tab="projects" onclick="switchTab('projects')">📋 Projects</button>
+    <button class="tab-btn" data-tab="staffing" onclick="switchTab('staffing')">👤 Staffing</button>
+  </div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-content active">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">👩‍⚕️</div>
+        <div class="stat-value">124</div>
+        <div class="stat-label">Active Consultants</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💬</div>
+        <div class="stat-value">38</div>
+        <div class="stat-label">Open Q&amp;As This Month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-value">12</div>
+        <div class="stat-label">Active Projects</div>
+      </div>
+      <div class="stat-card accent">
+        <div class="stat-icon">⏱️</div>
+        <div class="stat-value">2,847</div>
+        <div class="stat-label">Consulting Hours Saved</div>
+      </div>
+    </div>
+    <div class="dashboard-cols">
+      <div class="card">
+        <div class="card-header"><h3>Recent Q&amp;As</h3><a href="#" class="see-all">View All →</a></div>
+        <div class="qa-item">
+          <div class="qa-item-q">F-tag 686 documentation requirements for pressure injuries in post-acute care</div>
+          <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-blue">Regulatory</span><span class="qa-time">12 min ago</span></div>
+        </div>
+        <div class="qa-item">
+          <div class="qa-item-q">QAPI meeting frequency and data review requirements for 5-Star facilities</div>
+          <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-purple">Quality</span><span class="qa-time">1 hr ago</span></div>
+        </div>
+        <div class="qa-item">
+          <div class="qa-item-q">COVID booster policy for SNF staff under current CMS guidance</div>
+          <div class="qa-item-meta"><span class="badge badge-orange">⧗ Pending Review</span><span class="badge badge-blue">Regulatory</span><span class="qa-time">2 hrs ago</span></div>
+        </div>
+        <div class="qa-item">
+          <div class="qa-item-q">MDS 3.0 Section GG functional scoring for Medicare Part A residents</div>
+          <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-green">Clinical</span><span class="qa-time">3 hrs ago</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Active Projects</h3><a href="#" class="see-all">View All →</a></div>
+        <div class="project-item">
+          <div class="project-item-header"><div class="project-name">Annual CMS Survey Readiness Review</div><div class="project-value">$4,500</div></div>
+          <div class="project-client">Sarah K., RN, DON &nbsp;•&nbsp; Phase 2 of 3</div>
+          <div class="progress-bar"><div class="progress-fill fill-blue" style="width:67%"></div></div>
+          <div class="progress-label"><span>Mock Survey in progress</span><span>67%</span></div>
+        </div>
+        <div class="project-item">
+          <div class="project-item-header"><div class="project-name">QAPI Program Development</div><div class="project-value">$3,200</div></div>
+          <div class="project-client">Patricia H., RN, NHA &nbsp;•&nbsp; Phase 1 of 2</div>
+          <div class="progress-bar"><div class="progress-fill fill-orange" style="width:90%"></div></div>
+          <div class="progress-label"><span>Assessment in review</span><span>90%</span></div>
+        </div>
+        <div class="project-item">
+          <div class="project-item-header"><div class="project-name">Infection Control Policy Update</div><div class="project-value">$2,800</div></div>
+          <div class="project-client">Jennifer L., RN, CIC &nbsp;•&nbsp; Phase 1 of 2</div>
+          <div class="progress-bar"><div class="progress-fill fill-blue" style="width:40%"></div></div>
+          <div class="progress-label"><span>Policy drafting in progress</span><span>40%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Q&A -->
+<div id="tab-qa" class="tab-content">
+  <div class="container">
+    <div class="qa-layout">
+      <div class="qa-main">
+        <div class="qa-compose-card">
+          <div class="qa-compose-label">🩺 Ask a Clinical or Regulatory Question</div>
+          <div id="qa-input" class="qa-compose-box typing"></div>
+          <div class="qa-compose-actions">
+            <div class="qa-cats">
+              <button class="cat-pill active">All</button>
+              <button class="cat-pill">🏛️ Regulatory</button>
+              <button class="cat-pill">🩺 Clinical</button>
+              <button class="cat-pill">💰 Billing</button>
+              <button class="cat-pill">👥 HR</button>
+            </div>
+            <button class="ask-btn">Ask ClinIQ →</button>
+          </div>
+        </div>
+        <div id="qa-thinking" class="qa-thinking">
+          <div class="spinner"></div>
+          Analyzing CMS guidance and regulatory database…
+        </div>
+        <div id="qa-response-card" class="qa-response-card">
+          <div class="qa-response-header">
+            <span style="font-size:20px">🤖</span>
+            <div><div class="ai-label">ClinIQ AI — Regulatory Analysis</div><div class="ai-sub">Cross-referenced CMS SOM Appendix PP &amp; F-Tag Index</div></div>
+          </div>
+          <div class="qa-response-body" id="qa-response-body"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Previous Q&amp;As</h3><span class="badge badge-blue">38 this month</span></div>
+          <div class="qa-item">
+            <div class="qa-item-q">QAPI meeting frequency and documentation requirements for 5-Star rating facilities</div>
+            <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-purple">Quality</span><span class="qa-time">2 days ago</span></div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-item-q">Five-Star Quality Rating: How is the health inspection domain score calculated?</div>
+            <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-blue">Regulatory</span><span class="qa-time">5 days ago</span></div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-item-q">MDS 3.0 CAA trigger requirements for falls risk — what documentation satisfies surveyor intent?</div>
+            <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-green">Clinical</span><span class="qa-time">1 week ago</span></div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-item-q">OBRA minimum staffing ratios for skilled nursing — updated state compliance requirements</div>
+            <div class="qa-item-meta"><span class="badge badge-green">✓ Answered</span><span class="badge badge-blue">Regulatory</span><span class="qa-time">1 week ago</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="qa-sidebar">
+        <div class="card" style="padding:16px">
+          <div style="font-size:15px;font-weight:600;margin-bottom:0">Your Usage</div>
+          <div class="qa-count-grid">
+            <div class="qa-count-item"><div class="qa-count-num">38</div><div class="qa-count-lbl">Q&amp;As This Month</div></div>
+            <div class="qa-count-item"><div class="qa-count-num">4.9</div><div class="qa-count-lbl">Quality Score</div></div>
+            <div class="qa-count-item"><div class="qa-count-num">14m</div><div class="qa-count-lbl">Avg Response</div></div>
+            <div class="qa-count-item"><div class="qa-count-num">97%</div><div class="qa-count-lbl">Resolved</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Top Categories</h3></div>
+          <div class="qa-history-item"><div class="qa-history-q">Regulatory Compliance</div><div><span class="badge badge-blue">18 questions</span></div></div>
+          <div class="qa-history-item"><div class="qa-history-q">Clinical Documentation</div><div><span class="badge badge-green">11 questions</span></div></div>
+          <div class="qa-history-item"><div class="qa-history-q">Quality / QAPI</div><div><span class="badge badge-purple">6 questions</span></div></div>
+          <div class="qa-history-item"><div class="qa-history-q">Billing &amp; Reimbursement</div><div><span class="badge badge-orange">3 questions</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECTS -->
+<div id="tab-projects" class="tab-content">
+  <div class="container">
+    <div class="section-title">📋 Active Consulting Projects<span class="section-title-sub">3 in progress</span></div>
+    <div class="projects-grid">
+      <div class="project-card">
+        <div class="project-card-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="project-card-title">Annual CMS Survey Readiness Review</div>
+            <span class="badge badge-blue">Active</span>
+          </div>
+          <div class="project-card-sub">
+            <span>🏥 Sunrise Senior Living</span><span>💰 $4,500</span><span>📅 Apr 3</span>
+          </div>
+        </div>
+        <div class="project-card-body">
+          <div class="milestone">
+            <div class="m-icon m-complete">✓</div>
+            <div class="m-info"><div class="m-name">Documentation Audit</div><div class="m-status">Completed Apr 10 — Payment released</div></div>
+            <div class="m-amount">$1,500</div>
+          </div>
+          <div class="milestone">
+            <div class="m-icon m-active">▶</div>
+            <div class="m-info">
+              <div class="m-name">Mock Survey Walkthrough</div>
+              <div class="m-status">In progress — Due Apr 28</div>
+              <div class="progress-bar" style="margin-top:6px"><div class="progress-fill fill-blue" style="width:70%"></div></div>
+            </div>
+            <div class="m-amount">$1,500</div>
+          </div>
+          <div class="milestone">
+            <div class="m-icon m-pending">○</div>
+            <div class="m-info"><div class="m-name">Final Remediation Report</div><div class="m-status">Pending — Est. May 5</div></div>
+            <div class="m-amount">$1,500</div>
+          </div>
+        </div>
+        <div class="project-card-footer">
+          <button class="btn-outline">View Details</button>
+          <button class="btn-primary">Message Sarah K.</button>
+        </div>
+      </div>
+      <div class="project-card">
+        <div class="project-card-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="project-card-title">QAPI Program Development</div>
+            <span class="badge badge-orange">In Review</span>
+          </div>
+          <div class="project-card-sub">
+            <span>🏥 Green Valley SNF</span><span>💰 $3,200</span><span>📅 Apr 8</span>
+          </div>
+        </div>
+        <div class="project-card-body">
+          <div class="milestone">
+            <div class="m-icon m-active">📋</div>
+            <div class="m-info">
+              <div class="m-name">Assessment &amp; Gap Analysis</div>
+              <div class="m-status">In review — awaiting approval</div>
+              <div class="progress-bar" style="margin-top:6px"><div class="progress-fill fill-orange" style="width:95%"></div></div>
+            </div>
+            <div class="m-amount">$1,600</div>
+          </div>
+          <div class="milestone">
+            <div class="m-icon m-pending">○</div>
+            <div class="m-info"><div class="m-name">Program Implementation Plan</div><div class="m-status">Pending — Est. May 12</div></div>
+            <div class="m-amount">$1,600</div>
+          </div>
+        </div>
+        <div class="project-card-footer">
+          <button class="btn-outline">View Details</button>
+          <button class="btn-primary">Message Patricia H.</button>
+        </div>
+      </div>
+      <div class="project-card">
+        <div class="project-card-header">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div class="project-card-title">Infection Control Policy Update</div>
+            <span class="badge badge-blue">Active</span>
+          </div>
+          <div class="project-card-sub">
+            <span>🏥 Lakeview Care Center</span><span>💰 $2,800</span><span>📅 Apr 14</span>
+          </div>
+        </div>
+        <div class="project-card-body">
+          <div class="milestone">
+            <div class="m-icon m-active">▶</div>
+            <div class="m-info">
+              <div class="m-name">Policy Review &amp; Drafting</div>
+              <div class="m-status">In progress — Due May 2</div>
+              <div class="progress-bar" style="margin-top:6px"><div class="progress-fill fill-blue" style="width:40%"></div></div>
+            </div>
+            <div class="m-amount">$1,400</div>
+          </div>
+          <div class="milestone">
+            <div class="m-icon m-pending">○</div>
+            <div class="m-info"><div class="m-name">Staff Training &amp; Rollout</div><div class="m-status">Pending — Est. May 20</div></div>
+            <div class="m-amount">$1,400</div>
+          </div>
+        </div>
+        <div class="project-card-footer">
+          <button class="btn-outline">View Details</button>
+          <button class="btn-primary">Message Jennifer L.</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STAFFING -->
+<div id="tab-staffing" class="tab-content">
+  <div class="container">
+    <div class="section-title">👤 Find a Nurse Consultant<span class="section-title-sub">124 available</span></div>
+    <div class="staffing-filters">
+      <button class="filter-pill active" onclick="filterStaff('all',this)">All Specialties</button>
+      <button class="filter-pill" onclick="filterStaff('don',this)">DON / Leadership</button>
+      <button class="filter-pill" onclick="filterStaff('mds',this)">MDS Coordinator</button>
+      <button class="filter-pill" onclick="filterStaff('infection',this)">Infection Control</button>
+      <button class="filter-pill" onclick="filterStaff('wound',this)">Wound Care</button>
+      <button class="filter-pill" onclick="filterStaff('qapi',this)">QAPI / Quality</button>
+      <button class="filter-pill" onclick="filterStaff('survey',this)">Survey Prep</button>
+    </div>
+    <div class="consultants-grid">
+      <div class="consultant-card" data-spec="don survey">
+        <div class="consultant-top">
+          <div class="avatar av-blue">SK</div>
+          <div class="c-info">
+            <div class="c-name">Sarah K., RN, DON</div>
+            <div class="c-creds">Director of Nursing — 12 yrs SNF</div>
+            <div class="c-rating"><span class="stars">★★★★★</span><strong>4.9</strong><span style="color:var(--muted)">(47 reviews)</span></div>
+          </div>
+          <span class="avail avail-now">Available Now</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">DON Coverage</span><span class="spec-tag">Survey Prep</span><span class="spec-tag">Policy Development</span></div>
+        <div class="c-rate">$125<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+      <div class="consultant-card" data-spec="mds">
+        <div class="consultant-top">
+          <div class="avatar av-teal">MT</div>
+          <div class="c-info">
+            <div class="c-name">Michael T., RN-BC</div>
+            <div class="c-creds">MDS Specialist — RAI Certified</div>
+            <div class="c-rating"><span class="stars">★★★★★</span><strong>4.8</strong><span style="color:var(--muted)">(31 reviews)</span></div>
+          </div>
+          <span class="avail avail-soon">Mon–Wed</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">MDS 3.0</span><span class="spec-tag">RAI Manual</span><span class="spec-tag">Medicare Part A</span></div>
+        <div class="c-rate">$95<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+      <div class="consultant-card" data-spec="infection survey">
+        <div class="consultant-top">
+          <div class="avatar av-green">JL</div>
+          <div class="c-info">
+            <div class="c-name">Jennifer L., RN, CIC</div>
+            <div class="c-creds">Infection Control — Former Surveyor</div>
+            <div class="c-rating"><span class="stars">★★★★★</span><strong>5.0</strong><span style="color:var(--muted)">(28 reviews)</span></div>
+          </div>
+          <span class="avail avail-now">Available Now</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">Infection Control</span><span class="spec-tag">COVID Protocols</span><span class="spec-tag">Antibiotic Stewardship</span></div>
+        <div class="c-rate">$110<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+      <div class="consultant-card" data-spec="wound">
+        <div class="consultant-top">
+          <div class="avatar av-orange">RM</div>
+          <div class="c-info">
+            <div class="c-name">Robert M., RN, CWCN</div>
+            <div class="c-creds">Wound Care Certified Nurse</div>
+            <div class="c-rating"><span class="stars">★★★★☆</span><strong>4.7</strong><span style="color:var(--muted)">(52 reviews)</span></div>
+          </div>
+          <span class="avail avail-soon">Limited</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">Wound Care</span><span class="spec-tag">PUSH Tool</span><span class="spec-tag">F686 Compliance</span></div>
+        <div class="c-rate">$85<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+      <div class="consultant-card" data-spec="qapi survey don">
+        <div class="consultant-top">
+          <div class="avatar av-purple">PH</div>
+          <div class="c-info">
+            <div class="c-name">Patricia H., RN, NHA</div>
+            <div class="c-creds">QAPI Expert — Former AHCA Surveyor</div>
+            <div class="c-rating"><span class="stars">★★★★★</span><strong>4.9</strong><span style="color:var(--muted)">(19 reviews)</span></div>
+          </div>
+          <span class="avail avail-now">Available Now</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">QAPI</span><span class="spec-tag">5-Star Quality</span><span class="spec-tag">CMS Compliance</span></div>
+        <div class="c-rate">$140<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+      <div class="consultant-card" data-spec="don survey">
+        <div class="consultant-top">
+          <div class="avatar av-red">DW</div>
+          <div class="c-info">
+            <div class="c-name">David W., RN, ADON</div>
+            <div class="c-creds">Staff Development — 15 yrs SNF</div>
+            <div class="c-rating"><span class="stars">★★★★★</span><strong>4.8</strong><span style="color:var(--muted)">(23 reviews)</span></div>
+          </div>
+          <span class="avail avail-no">Unavailable 2 wks</span>
+        </div>
+        <div class="spec-tags"><span class="spec-tag">Staff Development</span><span class="spec-tag">CNA Training</span><span class="spec-tag">ADON Coverage</span></div>
+        <div class="c-rate">$115<span>/hr</span></div>
+        <div class="c-actions"><button class="btn-outline">View Profile</button><button class="btn-primary">Request</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Built with Claude AI + Node.js + Stripe Connect &nbsp;—&nbsp; Portfolio Demo &nbsp;—&nbsp; AI Automation Specialist
+</footer>
+
+<script>
+  var qaAnimated = false;
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.remove('active'); });
+    document.querySelector('[data-tab="' + tabId + '"]').classList.add('active');
+    document.getElementById('tab-' + tabId).classList.add('active');
+    if (tabId === 'qa' && !qaAnimated) { qaAnimated = true; setTimeout(startQA, 700); }
+  }
+
+  function filterStaff(spec, el) {
+    document.querySelectorAll('.filter-pill').forEach(function(p){ p.classList.remove('active'); });
+    el.classList.add('active');
+    document.querySelectorAll('.consultant-card').forEach(function(card){
+      card.style.display = (spec === 'all' || card.dataset.spec.indexOf(spec) !== -1) ? '' : 'none';
+    });
+  }
+
+  function startQA() {
+    var q = 'What are the documentation requirements for F-tag 686 (pressure injury prevention)?';
+    var inp = document.getElementById('qa-input');
+    var think = document.getElementById('qa-thinking');
+    inp.textContent = ''; inp.classList.add('typing');
+    var i = 0;
+    var t = setInterval(function(){
+      if (i < q.length) { inp.textContent += q[i++]; }
+      else {
+        clearInterval(t); inp.classList.remove('typing');
+        setTimeout(function(){
+          think.style.display = 'flex';
+          setTimeout(function(){ think.style.display = 'none'; showResp(); }, 1800);
+        }, 400);
+      }
+    }, 32);
+  }
+
+  function showResp() {
+    var card = document.getElementById('qa-response-card');
+    var body = document.getElementById('qa-response-body');
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    body.innerHTML = '';
+    var lines = [
+      ['r-section', 'Based on CMS SOM Appendix PP guidance for F686, here are the key documentation requirements:'],
+      ['r-heading', '▪ Risk Assessment'],
+      ['r-bullet', 'Braden Scale (or equivalent) within 24 hours of admission and quarterly thereafter'],
+      ['r-bullet', 'Reassess after any significant change in condition (SCIC)'],
+      ['r-bullet', 'Document all findings in MDS 3.0 Section M at each required assessment'],
+      ['r-heading', '▪ Prevention Documentation'],
+      ['r-bullet', 'Individualized repositioning schedule with specific clinical rationale — not generic q2h orders'],
+      ['r-bullet', 'Nutritional assessment documented when pressure injury risk is identified'],
+      ['r-bullet', 'Support surface selection tied to individual risk factors with written justification'],
+      ['r-heading', '▪ Active Injury Documentation'],
+      ['r-bullet', 'Photograph, measure, and stage all injuries at identification; PUSH Tool scoring weekly'],
+      ['r-bullet', 'Weekly progress notes with healing trajectory and care plan updates'],
+      ['r-bullet', 'Notify attending physician and responsible party within 24 hrs of new Stage 2+ injuries'],
+      ['r-warning', '⚠️ Survey Focus: Surveyors cross-reference MDS Section M with care plans and nursing notes. Documentation discrepancies are the #1 basis for F686 citations.'],
+      ['r-source', 'Source: CMS SOM Appendix PP Rev. 225 — Updated April 2026 — Confidence: High']
+    ];
+    var idx = 0;
+    function next() {
+      if (idx >= lines.length) return;
+      var el = document.createElement('div');
+      el.className = lines[idx][0]; el.textContent = lines[idx][1];
+      el.style.cssText = 'opacity:0;transform:translateY(6px)';
+      body.appendChild(el);
+      setTimeout(function(){ el.style.cssText = 'transition:opacity .3s,transform .3s;opacity:1;transform:translateY(0)'; }, 20);
+      idx++; setTimeout(next, 165);
+    }
+    next();
+  }
+
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      document.querySelectorAll('.progress-fill').forEach(function(el){
+        var w = el.style.width; el.style.width = '0';
+        setTimeout(function(){ el.style.width = w; }, 100);
+      });
+    }, 400);
+  });
+</script>
+</body>
+</html>
